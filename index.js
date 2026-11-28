@@ -4,7 +4,8 @@ const qrcode = require('qrcode-terminal');
 
 const config = {
   brandName: process.env.BRAND_NAME || 'شبكة المستقبل للإنترنت',
-  adminPhone: process.env.ADMIN_PHONE || '09XXXXXXXX',
+  adminPhone: process.env.ADMIN_PHONE || '0935120714',
+  botPhone: process.env.BOT_PHONE || '963935120714',
   supportGroupId: process.env.SUPPORT_GROUP_ID || '',
   coverageAreas: ['تل كردي', 'تل صوان', 'ريف دمشق']
 };
@@ -78,9 +79,27 @@ const client = new Client({
   }
 });
 
-client.on('qr', (qr) => {
-  console.log('امسح رمز QR التالي من واتساب (الأجهزة المرتبطة ← ربط جهاز):');
-  qrcode.generate(qr, { small: true });
+let pairingCodeRequested = false;
+
+client.on('qr', async (qr) => {
+  if (config.botPhone) {
+    if (!pairingCodeRequested) {
+      pairingCodeRequested = true;
+      try {
+        const cleanPhone = config.botPhone.replace(/[^0-9]/g, '');
+        const code = await client.requestPairingCode(cleanPhone);
+        console.log('====================================');
+        console.log(`🔑 رمز الربط الخاص بك (Pairing Code): ${code}`);
+        console.log('====================================');
+      } catch (err) {
+        console.error('تعذر طلب رمز الربط الرقمي، يتم عرض QR بدلاً منه:', err.message);
+        qrcode.generate(qr, { small: true });
+      }
+    }
+  } else {
+    console.log('امسح رمز QR التالي من واتساب (الأجهزة المرتبطة ← ربط جهاز):');
+    qrcode.generate(qr, { small: true });
+  }
 });
 
 client.on('ready', () => {
