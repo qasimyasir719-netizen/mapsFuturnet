@@ -1,16 +1,14 @@
 {
-  "name": "whatsapp-network-bot",
+  "name": "bot-watsappfutur",
   "version": "1.0.0",
-  "description": "WhatsApp support and subscription bot for Rif Dimashq network",
+  "description": "24/7 WhatsApp support bot for Rif Dimashq ISP (Tel Kurdi, Tel Sawan) ready for MikroTik PPPoE and RADIUS",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"
   },
   "dependencies": {
+    "express": "^4.18.2",
     "whatsapp-web.js": "^1.26.0",
     "qrcode-terminal": "^0.12.0"
-  },
-  "engines": {
-    "node": ">=18.0.0"
   }
 }
