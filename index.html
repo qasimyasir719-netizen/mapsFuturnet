@@ -727,8 +727,10 @@
           const parsedCfg = JSON.parse(savedConfig);
           config = { ...config, ...parsedCfg };
           if (!config.pin) config.pin = DEFAULT_GLOBAL_PASS;
-          if (!config.firebaseUrl && DEFAULT_FIREBASE_URL) config.firebaseUrl = DEFAULT_FIREBASE_URL;
+          config.firebaseUrl = cleanFbUrl(config.firebaseUrl || DEFAULT_FIREBASE_URL);
         } catch (e) {}
+      } else {
+        config.firebaseUrl = cleanFbUrl(DEFAULT_FIREBASE_URL);
       }
 
       const savedData = localStorage.getItem(STORAGE_KEY);
@@ -902,9 +904,18 @@
     async function pullFromFirebase() {
       if (!config.firebaseUrl) return;
       try {
-        const res = await fetch(`${config.firebaseUrl}/future_network_map.json`);
-        if (!res.ok) return;
+        const baseUrl = cleanFbUrl(config.firebaseUrl);
+        const res = await fetch(`${baseUrl}/future_network_map.json?_=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) {
+          const badge = document.getElementById('syncStatusBadge');
+          badge.className = 'badge badge-warn';
+          badge.textContent = res.status === 401 || res.status === 403 ? 'تحقق من Rules' : `خطأ ${res.status}`;
+          return;
+        }
         const data = await res.json();
+        const badge = document.getElementById('syncStatusBadge');
+        badge.className = 'badge badge-ok';
+        badge.textContent = 'متصل لحظياً';
         if (data && typeof data === 'object') {
           if (data.config && typeof data.config.pin === 'string' && data.config.pin.trim()) {
             const remotePin = data.config.pin.trim();
