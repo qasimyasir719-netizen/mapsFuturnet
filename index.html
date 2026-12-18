@@ -789,16 +789,39 @@
       return (url || '').trim().replace(/\/+$/, '');
     }
 
-    function saveFirebaseConfig() {
+    async function pushPinToFirebase(pinValue) {
+      if (!config.firebaseUrl) return;
+      try {
+        await fetch(`${config.firebaseUrl}/future_network_map/config/pin.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(pinValue)
+        });
+      } catch (e) {}
+    }
+
+    async function saveFirebaseConfig() {
+      const prevUrl = config.firebaseUrl;
       config.firebaseUrl = cleanFbUrl(document.getElementById('fbUrlInput').value);
       config.pin = document.getElementById('pinInput').value.trim() || DEFAULT_GLOBAL_PASS;
       document.getElementById('pinInput').value = config.pin;
       localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
 
       if (config.firebaseUrl) {
-        pushFullStateToFirebase();
+        await pushPinToFirebase(config.pin);
+        if (!prevUrl) {
+          try {
+            const checkRes = await fetch(`${config.firebaseUrl}/future_network_map.json`);
+            const existing = checkRes.ok ? await checkRes.json() : null;
+            const hasRemoteNodes = existing && existing.nodes && Object.keys(existing.nodes).length > 0;
+            const hasLocalNodes = state.nodes && Object.keys(state.nodes).length > 0;
+            if (!hasRemoteNodes && hasLocalNodes) {
+              await pushFullStateToFirebase();
+            }
+          } catch (e) {}
+        }
         startFirebaseSync();
-        alert('تم حفظ الإعدادات وتفعيل المزامنة اللحظية');
+        alert('تم حفظ كلمة السر ومزامنتها على كل الأجهزة');
       } else {
         stopFirebaseSync();
       }
@@ -883,6 +906,16 @@
         if (!res.ok) return;
         const data = await res.json();
         if (data && typeof data === 'object') {
+          if (data.config && typeof data.config.pin === 'string' && data.config.pin.trim()) {
+            const remotePin = data.config.pin.trim();
+            if (remotePin !== config.pin) {
+              config.pin = remotePin;
+              localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
+              const pinInp = document.getElementById('pinInput');
+              if (pinInp && document.activeElement !== pinInp) pinInp.value = remotePin;
+            }
+          }
+
           const remoteNodes = data.nodes || {};
           const remoteLinks = data.links || {};
 
