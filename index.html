@@ -667,9 +667,11 @@
     };
 
     const DEFAULT_GLOBAL_PASS = '2026';
+    // ضع رابط Firebase Realtime Database هنا لتتزامن كل الأجهزة تلقائياً بدون إدخال يدوي
+    const DEFAULT_FIREBASE_URL = 'https://mapsfuturnet-default-rtdb.firebaseio.com';
 
     let config = {
-      firebaseUrl: '',
+      firebaseUrl: DEFAULT_FIREBASE_URL,
       pin: DEFAULT_GLOBAL_PASS
     };
 
@@ -725,6 +727,7 @@
           const parsedCfg = JSON.parse(savedConfig);
           config = { ...config, ...parsedCfg };
           if (!config.pin) config.pin = DEFAULT_GLOBAL_PASS;
+          if (!config.firebaseUrl && DEFAULT_FIREBASE_URL) config.firebaseUrl = DEFAULT_FIREBASE_URL;
         } catch (e) {}
       }
 
